@@ -101,6 +101,7 @@ com.samsung.android.da.daagent
 com.samsung.android.sm.devicesecurity
 com.samsung.android.kmxservice
 com.samsung.android.gru
+com.samsung.android.homemode
 com.samsung.android.accessibility.talkback  # talkback accessibility
 com.samsung.SMT.lang_vi_vn_f00  # language pack
 com.samsung.SMT.lang_es_us_f00  # language pack
