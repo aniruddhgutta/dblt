@@ -1,6 +1,8 @@
 # samsung
 com.mygalaxy  # my galaxy
+com.android.devicediagnostics
 com.aura.oobe.samsung
+com.sec.enterprise.knox.cloudmdm.smdms
 android.autoinstalls.config.samsung
 com.samsung.aasaservice
 com.samsung.android.alive.service
@@ -24,6 +26,7 @@ com.samsung.android.bixbyvision.framework  # bixby
 com.samsung.android.bixby.wakeup  # bixby
 com.samsung.android.dbsc
 com.samsung.android.dqagent
+com.samsung.android.drivingplus
 com.samsung.android.easysetup
 com.samsung.android.fmm
 com.samsung.android.game.gametools
@@ -33,6 +36,7 @@ com.samsung.android.knox.analytics.uploader
 com.samsung.android.knox.attestation
 com.samsung.android.knox.containercore
 com.samsung.android.knox.kpecore
+com.samsung.android.knox.mpos
 com.samsung.android.knox.pushmanager
 com.samsung.android.knox.zt.framework
 com.samsung.knox.securefolder   # secure folder

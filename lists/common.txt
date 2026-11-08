@@ -10,6 +10,7 @@ com.android.role.notes.enabled
 com.android.systemui.accessibility.accessibilitymenu
 com.android.traceur
 com.android.virtualmachine.res
+com.android.appsearch.aiseal.config
 
 com.sec.android.app.billing
 com.sec.android.app.bluetoothagent
