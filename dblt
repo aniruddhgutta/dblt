@@ -31,22 +31,23 @@ device_check() {
     export ANDROID_SERIAL=$dev
 }
 
-has() {
-    adb shell pm list packages </dev/null | grep -qx "package:$1"
+pkgs() {
+    adb shell pm list packages "$@" </dev/null | cut -d: -f2
 }
 
 apply() {
-    case $1 in
-        install)
-            has "$2" && { war "$2" "Already installed, skipping"; return; }
+    pkgs | grep -qxF "$2"; has=$? # 0 = installed
+    case $1:$has in
+        install:1)
             log "$2" "Installing package"
             adb shell cmd package install-existing "$2" </dev/null ;;
-        remove)
-            has "$2" || { war "$2" "Already removed, skipping"; return; }
+        remove:0)
             log "$2" "Removing package"
             adb shell pm uninstall -k --user 0 "$2" </dev/null ;;
-    esac || { war "$2" "Failed" "ERROR"; return; }
-    log "$2" "Done"
+        *)
+            war "$2" "Already ${1%e}ed, skipping"
+            return ;;
+    esac && log "$2" "Done" || war "$2" "Failed" "ERROR"
 }
 
 batch() {
@@ -79,8 +80,7 @@ batch() {
 
 interactive() {
     device_check
-    pkg_list="$(adb shell pm list packages -u </dev/null | cut -d: -f2)"
-    selected=$(printf '%s\n' "$pkg_list" | fzf -m --prompt="Select packages: ")
+    selected=$(pkgs -u | fzf -m --prompt="Select packages: ")
     [ -z "$selected" ] && die "No packages selected"
 
     printf '%s\n' "$selected" | while IFS= read -r p; do
@@ -90,9 +90,7 @@ interactive() {
 
 list() {
     device_check
-    for pkg in $(adb shell pm list packages -u </dev/null | cut -d: -f2); do
-        log "$pkg" ""
-    done
+    pkgs -u | while IFS= read -r p; do log "$p" ""; done
 }
 
 usage() {
