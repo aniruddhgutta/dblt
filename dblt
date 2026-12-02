@@ -1,11 +1,34 @@
 #!/bin/sh
 # Simple interactive (and automatic) debloating script for android devices
+# Requires 'adb' and 'fzf'
 
+main() {
+    dir="${XDG_CACHE_HOME:-$HOME/.cache}/dblt"
+    logfile="$dir/$(date '+%Y%m%d-%H%M%S').log"
+    c1='\033[1;33m' c2='\033[1;34m' c3='\033[m'
+    mkdir -p "$dir"
+
+    command -v fzf >/dev/null 2>&1 || die "fzf" "not found"
+
+    case "$1" in
+        d|-d|debloat)   batch remove ;;
+        r|-r|restore)   batch install ;;
+        i|-i|install)   interactive install ;;
+        rm|-rm|remove)  interactive remove ;;
+        l|-l|list)      list ;;
+        h|-h|help|'')   usage 0 ;;
+        *)              war "Invalid command - $1" "" "ERROR"; usage 1 ;;
+    esac
+}
+
+# logging related helpers
 log() {
     printf '%b%s %b%s%b %s\n' \
         "$c1" "${3:-->}" "${c3}${2:+$c2}" "$1" "$c3" "$2" >&2
 
-    printf '[%s] %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "${3:-->}" "$1 $2" >> "$logfile"
+    # append to logfile
+    printf '[%s] %s %s\n' \
+        "$(date '+%Y-%m-%d %H:%M:%S')" "${3:-->}" "$1 $2" >> "$logfile"
 }
 
 war() {
@@ -17,6 +40,7 @@ die() {
     exit 1
 }
 
+# pick the first connected device
 device_check() {
     devices=$(adb devices </dev/null | tail -n +2 | grep 'device$')
 
@@ -31,10 +55,12 @@ device_check() {
     export ANDROID_SERIAL=$dev
 }
 
+# list both installed and uninstalled packages
 pkgs() {
     adb shell pm list packages "$@" </dev/null | cut -d: -f2
 }
 
+# apply <install|remove> <pkg>: apply to one package
 apply() {
     pkgs | grep -qxF "$2"; has=$? # 0 = installed
     case $1:$has in
@@ -50,6 +76,7 @@ apply() {
     esac && log "$2" "Done" || war "$2" "Failed: $out" "ERROR"
 }
 
+# batch <install|remove>: apply action to all packages in selected lists
 batch() {
     act=$1
     device_check
@@ -78,6 +105,7 @@ batch() {
     log "Done. Check $logfile for details"
 }
 
+# interactive <install|remove>: pick packages with fzf and apply action to each
 interactive() {
     device_check
     selected=$(pkgs -u | fzf -m --prompt="Select packages: ")
@@ -88,11 +116,13 @@ interactive() {
     done
 }
 
+# list: print all installed and uninstalled packages
 list() {
     device_check
     pkgs -u | while IFS= read -r p; do log "$p" ""; done
 }
 
+# display help message
 usage() {
     log "dblt [d|r|i|rm|l|h]"
     log "debloat    Remove all packages from selected package lists"
@@ -103,25 +133,6 @@ usage() {
     log "help       Display help message"
     rm "$logfile"
     exit "$1"
-}
-
-main() {
-    dir="${XDG_CACHE_HOME:-$HOME/.cache}/dblt"
-    logfile="$dir/$(date '+%Y%m%d-%H%M%S').log"
-    c1='\033[1;33m' c2='\033[1;34m' c3='\033[m'
-    mkdir -p "$dir"
-
-    command -v fzf >/dev/null 2>&1 || die "fzf" "not found"
-
-    case "$1" in
-        d|-d|debloat)   batch remove ;;
-        r|-r|restore)   batch install ;;
-        i|-i|install)   interactive install ;;
-        rm|-rm|remove)  interactive remove ;;
-        l|-l|list)      list ;;
-        h|-h|help|'')   usage 0 ;;
-        *)              war "Invalid command - $1" "" "ERROR"; usage 1 ;;
-    esac
 }
 
 main "$@"
