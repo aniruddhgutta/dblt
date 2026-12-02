@@ -40,19 +40,26 @@ die() {
     exit 1
 }
 
-# pick the first connected device
+# pick the connected device (fzf only prompts if there are several)
 device_check() {
-    devices=$(adb devices </dev/null | tail -n +2 | grep 'device$')
+    while :; do
+        state=$(adb devices -l </dev/null)
+        device=$(printf '%s\n' "$state" | grep ' device ' |
+            fzf -1 -0 --prompt="Select device: ")
+        [ -n "$device" ] && break
 
-    dev=$(printf "%s" "$devices" | head -n 1)
-    dev=${dev%%[[:space:]]*}
+        war "No usable device" "$(printf '%s\n' "$state" | sed 1d)"
+        printf 'enter = recheck, r = restart adb, q = quit: ' >&2
+        read -r a || exit 1
+        case $a in
+            r) adb kill-server </dev/null ;;
+            q) exit 1 ;;
+        esac
+    done
 
-    [ -z "$dev" ] && die "No device connected"
-    log "$dev" "Connected device" "INFO"
-
-    total=$(adb devices </dev/null | tail -n +2 | grep -c 'device$')
-    [ "$total" -gt 1 ] && war "Multiple devices connected, using first: $dev"
-    export ANDROID_SERIAL=$dev
+    export ANDROID_SERIAL=${device%%[[:space:]]*}
+    model=${device#*model:}
+    log "$ANDROID_SERIAL (${model%% *})" "Connected device" "INFO"
 }
 
 # list both installed and uninstalled packages
