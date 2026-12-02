@@ -6,8 +6,6 @@ bulk, restore them, or interactively pick packages to manage — all from the
 command line.
 ![](./demo/dblt-demo.webp)
 
----
-
 ## Features
 
 - **Debloat** – remove/restore apps listed in one or more `.txt` package lists
@@ -19,6 +17,13 @@ command line.
 
 ---
 
+### Requirements
+
+- POSIX-compliant shell
+- adb (Android Debug Bridge)
+- fzf
+- Device must have USB debugging enabled.
+
 ## Setup Guide
 
 ```bash
@@ -27,18 +32,13 @@ cd dblt
 ./dblt d
 ```
 
-### Requirements
-
-- POSIX-compliant shell
-- adb (Android Debug Bridge)
-- fzf
-- Device must have USB debugging enabled.
-
 ## Usage
 
 ```bash
 ./dblt [-v] [command]
 ```
+
+---
 
 ### Commands
 
@@ -51,6 +51,20 @@ cd dblt
 | `rm`, `-rm`, `remove` | Interactively remove packages |
 | `l`, `-l`, `list` | List all installed and uninstalled packages |
 | `h`, `-h`, `help` | Display help message |
+
+## Root
+
+If the device has `su`, removal runs through it, so system apps that fail with
+"only root can delete system app" can be removed too. Removal is still per-user
+(`pm uninstall -k --user 0`), so data is kept and `restore`/`install` brings
+the package back. Without root, the script behaves as before. Ensure root access
+is given to `shell` via Magisk/KernelSU
+
+## Logs
+
+Every run writes `~/.cache/dblt/<timestamp>.log`. Each line is
+`[time] LEVEL package message`, so `grep ERROR`, `grep WARNING` or `grep SKIP`
+on the log gets you failures and skips.
 
 ## Package Lists
 
@@ -65,6 +79,8 @@ Example `google.txt`:
 com.android.chrome          # google chrome
 com.google.android.youtube  # youtube
 ```
+
+---
 
 ## Credits
 

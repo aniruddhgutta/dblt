@@ -65,6 +65,12 @@ device_check() {
     export ANDROID_SERIAL=${device%%[[:space:]]*}
     model=${device#*model:}
     log "$ANDROID_SERIAL (${model%% *})" "Connected device" "INFO"
+
+    # detect root
+    root=
+    adb shell su -c id </dev/null 2>/dev/null | grep -q 'uid=0' && root=1
+    access=${root:+root}
+    log "${access:-no root}" "Access" "INFO"
 }
 
 # list both installed and uninstalled packages
@@ -91,7 +97,9 @@ apply() {
             ;;
         remove:0)
             log "$2" "Removing package"
-            out=$(adb shell pm uninstall -k --user 0 "$2" < /dev/null 2>&1)
+            cmd="pm uninstall -k --user 0 $2"
+            [ -n "$root" ] && cmd="su -c '$cmd'" # use root if available
+            out=$(adb shell "$cmd" </dev/null 2>&1)
             ;;
         *)
             war "$2" "Already ${1%e}ed, skipping" "SKIP"
@@ -154,7 +162,7 @@ usage() {
     log "debloat    Remove all packages from selected package lists"
     log "restore    Restore all packages from selected package lists"
     log "install    Install all selected packages"
-    log "remove     Remove all selected packages"
+    log "remove     Remove all selected packages (uses root if available)"
     log "list       List all installed and uninstalled packages"
     log "help       Display help message"
     log "-v         Show skipped packages too"
