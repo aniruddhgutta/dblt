@@ -10,6 +10,9 @@ main() {
 
     command -v fzf >/dev/null 2>&1 || die "fzf" "not found"
 
+    verbose=
+    [ "$1" = -v ] && { verbose=1; shift; }
+
     case "$1" in
         d|-d|debloat)   batch remove ;;
         r|-r|restore)   batch install ;;
@@ -23,8 +26,10 @@ main() {
 
 # logging related helpers
 log() {
-    printf '%b%s %b%s%b %s\n' \
-        "$c1" "${3:-->}" "${c3}${2:+$c2}" "$1" "$c3" "$2" >&2
+    if [ "$3" != SKIP ] || [ -n "$verbose" ]; then
+        printf '%b%s %b%s%b %s\n' \
+            "$c1" "${3:-->}" "${c3}${2:+$c2}" "$1" "$c3" "$2" >&2
+    fi
 
     # append to logfile
     printf '[%s] %s %s\n' \
@@ -67,6 +72,14 @@ pkgs() {
     adb shell pm list packages "$@" </dev/null | cut -d: -f2
 }
 
+# summary: one-line tally of this run
+summary() {
+    printf '%s done, %s skipped, %s failed\n' \
+        "$(grep -c ' Done$' "$logfile")" \
+        "$(grep -c 'skipping$' "$logfile")" \
+        "$(grep -c ' ERROR ' "$logfile")" >&2
+}
+
 # apply <install|remove> <pkg>: apply to one package
 apply() {
     pkgs | grep -qxF "$2"
@@ -81,7 +94,7 @@ apply() {
             out=$(adb shell pm uninstall -k --user 0 "$2" < /dev/null 2>&1)
             ;;
         *)
-            war "$2" "Already ${1%e}ed, skipping"
+            war "$2" "Already ${1%e}ed, skipping" "SKIP"
             return
             ;;
     esac && log "$2" "Done" || war "$2" "Failed: $out" "ERROR"
@@ -113,7 +126,8 @@ batch() {
         done < "$list_path"
     done
 
-    log "Done. Check $logfile for details"
+    summary
+    log "Log" "$logfile" "INFO"
 }
 
 # interactive <install|remove>: pick packages with fzf and apply action to each
@@ -123,6 +137,9 @@ interactive() {
     [ -z "$selected" ] && die "No packages selected"
 
     printf '%s\n' "$selected" | while IFS= read -r p; do apply "$1" "$p"; done
+
+    summary
+    log "Log" "$logfile" "INFO"
 }
 
 # list: print all installed and uninstalled packages
@@ -133,13 +150,14 @@ list() {
 
 # display help message
 usage() {
-    log "dblt [d|r|i|rm|l|h]"
+    log "dblt [-v] [d|r|i|rm|l|h]"
     log "debloat    Remove all packages from selected package lists"
     log "restore    Restore all packages from selected package lists"
     log "install    Install all selected packages"
     log "remove     Remove all selected packages"
     log "list       List all installed and uninstalled packages"
     log "help       Display help message"
+    log "-v         Show skipped packages too"
     rm "$logfile"
     exit "$1"
 }
