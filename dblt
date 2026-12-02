@@ -5,7 +5,7 @@ log() {
     printf '%b%s %b%s%b %s\n' \
         "$c1" "${3:-->}" "${c3}${2:+$c2}" "$1" "$c3" "$2" >&2
 
-    printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1 $2" >> "$logfile"
+    printf '[%s] %s %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "${3:-->}" "$1 $2" >> "$logfile"
 }
 
 war() {
@@ -40,14 +40,14 @@ apply() {
     case $1:$has in
         install:1)
             log "$2" "Installing package"
-            adb shell cmd package install-existing "$2" </dev/null ;;
+            out=$(adb shell cmd package install-existing "$2" </dev/null 2>&1) ;;
         remove:0)
             log "$2" "Removing package"
-            adb shell pm uninstall -k --user 0 "$2" </dev/null ;;
+            out=$(adb shell pm uninstall -k --user 0 "$2" </dev/null 2>&1) ;;
         *)
             war "$2" "Already ${1%e}ed, skipping"
             return ;;
-    esac && log "$2" "Done" || war "$2" "Failed" "ERROR"
+    esac && log "$2" "Done" || war "$2" "Failed: $out" "ERROR"
 }
 
 batch() {
