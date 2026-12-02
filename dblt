@@ -4,7 +4,7 @@
 log() {
     printf '%b%s %b%s%b %s\n' \
         "$c1" "${3:-->}" "${c3}${2:+$c2}" "$1" "$c3" "$2" >&2
-    
+
     printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1 $2" >> "$logfile"
 }
 
@@ -52,38 +52,36 @@ remove() {
             war "$1" "Failed" "ERROR"
         fi
     else
-        war "Already removed, skipping" 
+        war "Already removed, skipping"
     fi
 }
 
-debloat() {
+batch() {
+    act=$1
     device_check
-    log "Debloating device"
-
     [ -d ./lists ] || die "Package lists directory (./lists) not found"
 
     set -- ./lists/*.txt
-    [ "$1" = "./lists/*.txt" ] && die "Package lists (*.txt) not found"
+    [ -e "$1" ] || die "Package lists (*.txt) not found"
 
-    lists=$(printf "%s\n" "$@" | xargs -n1 basename | 
+    lists=$(printf '%s\n' "$@" | xargs -n1 basename |
         fzf -m --prompt="Select lists: ")
-
     [ -z "$lists" ] && die "No lists selected"
 
-    printf "%s\n" "$lists" | while IFS= read -r list; do
+    printf '%s\n' "$lists" | while IFS= read -r list; do
         list_path="./lists/$list"
         log "$list" "Reading from $list_path"
 
         while IFS= read -r line; do
-            line="${line%%#*}"   # remove comments
+            line="${line%%#*}" # remove comments
             line="${line#"${line%%[![:space:]]*}"}" # trim leading
             line="${line%"${line##*[![:space:]]}"}" # trim trailing
             [ -z "$line" ] && continue
-            remove "$line" || war "$line" "Failed"
+            "$act" "$line"
         done < "$list_path"
+    done
 
-    done || die "Debloat failed. Check $logfile for details"
-    log "Successfully completed debloat. Check $logfile for details"
+    log "Done. Check $logfile for details"
 }
 
 interactive() {
@@ -110,11 +108,13 @@ list() {
 }
 
 usage() {
-    log "dblt [d|i|r]"
+    log "dblt [d|r|i|rm|l|h]"
     log "debloat    Remove all packages from selected package lists"
+    log "restore    Restore all packages from selected package lists"
     log "install    Install all selected packages"
     log "remove     Remove all selected packages"
     log "list       List all installed and uninstalled packages"
+    log "help       Display help message"
     rm "$logfile"
     exit "$1"
 }
@@ -128,9 +128,10 @@ main() {
     command -v fzf >/dev/null 2>&1 || die "fzf" "not found"
 
     case "$1" in
-        d|-d|debloat)   debloat ;;
+        d|-d|debloat)   batch remove ;;
+        r|-r|restore)   batch install ;;
         i|-i|install)   interactive "install" ;;
-        r|-r|remove)    interactive "remove" ;;
+        rm|-rm|remove)  interactive "remove" ;;
         l|-l|list)      list ;;
         h|-h|help|'')   usage 0 ;;
         *)              war "Invalid command - $1" "" "ERROR"; usage 1 ;;
