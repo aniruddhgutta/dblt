@@ -66,6 +66,13 @@ Every run writes `~/.cache/dblt/<timestamp>.log`. Each line is
 `[time] LEVEL package message`, so `grep ERROR`, `grep WARNING` or `grep SKIP`
 on the log gets you failures and skips.
 
+`~/.cache/dblt/latest.log` always points at the most recent run. To open it as
+`$EDITOR $DBLT_LOG`, add this to your shell rc:
+
+```bash
+export DBLT_LOG=${XDG_CACHE_HOME:-$HOME/.cache}/dblt/latest.log
+```
+
 ## Package Lists
 
 dblt expects one or more `.txt` files in the `./lists` directory for debloating.

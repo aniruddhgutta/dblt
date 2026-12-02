@@ -47,6 +47,8 @@ die() {
 
 # pick the connected device (fzf only prompts if there are several)
 device_check() {
+    ln -sf "$logfile" "$dir/latest.log"
+
     while :; do
         state=$(adb devices -l </dev/null)
         device=$(printf '%s\n' "$state" | grep ' device ' |
